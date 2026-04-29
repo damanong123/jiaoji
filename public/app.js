@@ -218,29 +218,32 @@ const parseQuestionsFromText = (text, pdfName) => {
   const lines = text.split('\n');
   let currentQuestion = null;
   let questionNumber = 1;
+  let collectingAnswer = false;
+  let collectingExplanation = false;
   
   const questionPattern = /^(\d+)[\.、．]\s*(.*)/;
-  const optionPattern = /^([A-D])[\.、．]\s*(.*)/;
+  const answerStartPattern = /^[【\[]?答案[】\]]?[：:：]/;
+  const answerPattern = /[【\[]?答案[】\]]?[：:：]\s*(.*)/;
+  const explanationStartPattern = /^[【\[]?解析[】\]]?[：:：]/;
+  const explanationPattern = /[【\[]?解析[】\]]?[：:：]\s*(.*)/;
   
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
+    const rawLine = lines[i];
     
-    if (!line) continue;
+    if (!line && !currentQuestion) continue;
     
     const questionMatch = line.match(questionPattern);
-    if (questionMatch) {
+    if (questionMatch && !collectingAnswer && !collectingExplanation) {
       if (currentQuestion) {
-        if (currentQuestion.options.length > 0) {
-          questions.push(currentQuestion);
-        }
+        questions.push(currentQuestion);
       }
       
       currentQuestion = {
         pdfName: pdfName,
         questionNumber: parseInt(questionMatch[1]),
         text: questionMatch[2],
-        options: [],
-        answer: null,
+        answer: '',
         explanation: ''
       };
       questionNumber++;
@@ -248,42 +251,43 @@ const parseQuestionsFromText = (text, pdfName) => {
     }
     
     if (currentQuestion) {
-      const optionMatch = line.match(optionPattern);
-      if (optionMatch) {
-        currentQuestion.options.push({
-          label: optionMatch[1],
-          text: optionMatch[2]
-        });
-        
-        if (optionMatch[2].includes('【答案】') || line.includes('答案：')) {
-          const answerMatch = line.match(/[答案答案：:]\s*([A-D])/);
-          if (answerMatch) {
-            currentQuestion.answer = answerMatch[1];
-          }
+      if (answerStartPattern.test(line)) {
+        collectingAnswer = true;
+        collectingExplanation = false;
+        const answerMatch = line.match(answerPattern);
+        if (answerMatch && answerMatch[1]) {
+          currentQuestion.answer = answerMatch[1].trim();
         }
         continue;
       }
       
-      if (line.includes('【答案】') || line.includes('答案：')) {
-        const answerMatch = line.match(/[答案答案：:]\s*([A-D])/);
-        if (answerMatch) {
-          currentQuestion.answer = answerMatch[1];
+      if (explanationStartPattern.test(line)) {
+        collectingExplanation = true;
+        collectingAnswer = false;
+        const explanationMatch = line.match(explanationPattern);
+        if (explanationMatch && explanationMatch[1]) {
+          currentQuestion.explanation = explanationMatch[1].trim();
         }
         continue;
       }
       
-      if (line.includes('【解析】') || line.includes('解析：')) {
-        currentQuestion.explanation = line.replace(/【解析】|解析：/, '').trim();
+      if (collectingAnswer && line) {
+        currentQuestion.answer += (currentQuestion.answer ? '\n' : '') + line;
         continue;
       }
       
-      if (currentQuestion.options.length === 0) {
-        currentQuestion.text += ' ' + line;
+      if (collectingExplanation && line) {
+        currentQuestion.explanation += (currentQuestion.explanation ? '\n' : '') + line;
+        continue;
+      }
+      
+      if (!collectingAnswer && !collectingExplanation) {
+        currentQuestion.text += (currentQuestion.text ? '\n' : '') + rawLine;
       }
     }
   }
   
-  if (currentQuestion && currentQuestion.options.length > 0) {
+  if (currentQuestion) {
     questions.push(currentQuestion);
   }
   
@@ -295,14 +299,8 @@ const parseQuestionsFromText = (text, pdfName) => {
           pdfName: pdfName,
           questionNumber: i + 1,
           text: line,
-          options: [
-            { label: 'A', text: '选项A' },
-            { label: 'B', text: '选项B' },
-            { label: 'C', text: '选项C' },
-            { label: 'D', text: '选项D' }
-          ],
-          answer: 'A',
-          explanation: '这是一个示例题目'
+          answer: '参考答案：请根据PDF内容自行作答',
+          explanation: '这是从PDF提取的题目，请在下方输入框中作答，提交后可查看参考答案'
         });
       }
     }
@@ -382,31 +380,13 @@ const renderExam = (subject) => {
       <div class="question-header">
         <span class="question-number">${index + 1}</span>
       </div>
-      <p class="question-text">${escapeHtml(q.text)}</p>
-      <div class="question-options">
-        ${q.options.map(opt => `
-          <label class="option-item">
-            <input type="radio" name="question-${q.id}" value="${opt.label}">
-            <span class="option-label">${opt.label}.</span>
-            <span>${escapeHtml(opt.text)}</span>
-          </label>
-        `).join('')}
+      <p class="question-text" style="white-space: pre-wrap;">${escapeHtml(q.text)}</p>
+      <div class="answer-input-section">
+        <label>请输入你的答案：</label>
+        <textarea class="answer-textarea" name="answer-${q.id}" placeholder="在此输入你的答案..."></textarea>
       </div>
     </div>
   `).join('');
-  
-  document.querySelectorAll('.option-item').forEach(item => {
-    item.addEventListener('click', function() {
-      const radio = this.querySelector('input[type="radio"]');
-      radio.checked = true;
-      
-      const questionCard = this.closest('.question-card');
-      questionCard.querySelectorAll('.option-item').forEach(opt => {
-        opt.classList.remove('selected');
-      });
-      this.classList.add('selected');
-    });
-  });
 };
 
 const escapeHtml = (text) => {
@@ -422,59 +402,47 @@ const submitExam = (subject) => {
   const resultContainer = document.getElementById(`${subject}-result-container`);
   const scoreElement = document.getElementById(`${subject}-score`);
   
-  let correctCount = 0;
   const results = [];
   
   currentExamQuestions.forEach((q, index) => {
-    const selectedOption = document.querySelector(`input[name="question-${q.id}"]:checked`);
-    const userAnswer = selectedOption ? selectedOption.value : null;
-    const isCorrect = userAnswer === q.answer;
-    
-    if (isCorrect) correctCount++;
+    const userAnswerTextarea = document.querySelector(`textarea[name="answer-${q.id}"]`);
+    const userAnswer = userAnswerTextarea ? userAnswerTextarea.value.trim() : '';
     
     results.push({
       question: q,
       userAnswer: userAnswer,
-      isCorrect: isCorrect,
       index: index + 1
     });
   });
   
-  const score = Math.round((correctCount / currentExamQuestions.length) * 100);
-  const isPass = score >= 60;
-  
-  scoreElement.textContent = `${score}分`;
-  scoreElement.className = 'score ' + (isPass ? 'pass' : 'fail');
+  scoreElement.textContent = '自行批改';
+  scoreElement.className = 'score';
   
   resultContainer.innerHTML = results.map(r => `
-    <div class="result-card ${r.isCorrect ? 'correct' : 'wrong'}">
-      <div class="result-status ${r.isCorrect ? 'correct' : 'wrong'}">
-        <span>${r.isCorrect ? '✓ 正确' : '✗ 错误'}</span>
-      </div>
+    <div class="result-card">
       <div class="question-header">
         <span class="question-number">${r.index}</span>
       </div>
-      <p class="question-text">${escapeHtml(r.question.text)}</p>
-      <div class="question-options">
-        ${r.question.options.map(opt => `
-          <div class="option-item ${opt.label === r.userAnswer ? 'selected' : ''} ${opt.label === r.question.answer ? 'selected' : ''}">
-            <span class="option-label">${opt.label}.</span>
-            <span>${escapeHtml(opt.text)}</span>
-          </div>
-        `).join('')}
-      </div>
+      <p class="question-text" style="white-space: pre-wrap;">${escapeHtml(r.question.text)}</p>
+      
       <div class="answer-section">
-        <div class="answer-row">
+        <div class="answer-row" style="margin-bottom: 1rem;">
           <span class="answer-label">你的答案：</span>
-          <span class="user-answer ${r.isCorrect ? 'correct' : ''}">${r.userAnswer || '未作答'}</span>
         </div>
-        <div class="answer-row">
-          <span class="answer-label">正确答案：</span>
-          <span class="correct-answer">${r.question.answer}</span>
+        <div class="user-answer-content" style="background: #fff5f5; padding: 1rem; border-radius: 8px; border-left: 3px solid #dc3545; white-space: pre-wrap; min-height: 60px;">
+          ${r.userAnswer ? escapeHtml(r.userAnswer) : '<span style="color: #999;">未作答</span>'}
+        </div>
+      </div>
+      
+      <div class="reference-section">
+        <div class="reference-label">参考答案</div>
+        <div class="reference-content">
+          ${r.question.answer ? escapeHtml(r.question.answer) : '<span style="color: #999;">暂无参考答案，请对照PDF自行批改</span>'}
         </div>
         ${r.question.explanation ? `
-          <div class="explanation">
-            <strong>解析：</strong>${escapeHtml(r.question.explanation)}
+          <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed #e0e0e0;">
+            <p style="font-weight: bold; color: #666; margin-bottom: 0.5rem;">📝 解析/说明：</p>
+            <p style="color: #555; white-space: pre-wrap;">${escapeHtml(r.question.explanation)}</p>
           </div>
         ` : ''}
       </div>
@@ -483,6 +451,8 @@ const submitExam = (subject) => {
   
   examArea.classList.add('hidden');
   resultArea.classList.remove('hidden');
+  
+  resultContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
 const retakeExam = (subject) => {
@@ -529,13 +499,13 @@ const renderCalendar = async () => {
     html += `<div class="calendar-day other-month">${prevMonthLastDay - i}</div>`;
   }
   
-  let consecutiveDays = 0;
+  let currentConsecutiveDays = 0;
   const checkDate = new Date(today);
   
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 100; i++) {
     const dateStr = formatDate(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
     if (signinDates.has(dateStr)) {
-      consecutiveDays++;
+      currentConsecutiveDays++;
     } else if (dateStr === todayStr) {
       continue;
     } else {
@@ -545,20 +515,56 @@ const renderCalendar = async () => {
   }
   
   const currentStreak = document.getElementById('current-streak');
-  currentStreak.textContent = `${consecutiveDays} 天`;
+  currentStreak.textContent = `${currentConsecutiveDays} 天`;
+  
+  const getRewardDates = () => {
+    const rewardDates = new Set();
+    const sortedSignins = Array.from(signinDates).sort();
+    
+    if (sortedSignins.length === 0) return rewardDates;
+    
+    let streak = 0;
+    let prevDate = null;
+    
+    for (const dateStr of sortedSignins) {
+      const currentDate = new Date(dateStr);
+      
+      if (prevDate === null) {
+        streak = 1;
+      } else {
+        const dayDiff = (currentDate - prevDate) / (1000 * 60 * 60 * 24);
+        if (dayDiff === 1) {
+          streak++;
+        } else {
+          streak = 1;
+        }
+      }
+      
+      if (streak % 10 === 0 && streak > 0) {
+        rewardDates.add(dateStr);
+      }
+      
+      prevDate = currentDate;
+    }
+    
+    return rewardDates;
+  };
+  
+  const rewardDates = getRewardDates();
   
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = formatDate(currentYear, currentMonth, day);
     const isSigned = signinDates.has(dateStr);
     const isToday = dateStr === todayStr;
+    const isRewardDay = rewardDates.has(dateStr);
     
     let classes = 'calendar-day';
     if (isToday) classes += ' today';
     if (isSigned) classes += ' signed';
     
     let rewardBadge = '';
-    if (isSigned && consecutiveDays >= 10) {
-      rewardBadge = '<span class="reward-badge">🎁</span>';
+    if (isRewardDay) {
+      rewardBadge = '<span class="reward-badge">�</span>';
     }
     
     html += `<div class="${classes}" data-date="${dateStr}">${day}${rewardBadge}</div>`;
@@ -596,26 +602,56 @@ const signin = async () => {
   const todayStr = formatDate(today.getFullYear(), today.getMonth(), today.getDate());
   
   await addSigninRecord(todayStr);
-  await renderCalendar();
   
   const signinRecords = await getSigninRecords();
-  const checkDate = new Date(today);
-  let consecutiveDays = 0;
+  const sortedSignins = signinRecords.map(r => r.date).sort();
   
-  for (let i = 0; i < 10; i++) {
+  let currentConsecutiveDays = 0;
+  const checkDate = new Date(today);
+  
+  for (let i = 0; i < 100; i++) {
     const dateStr = formatDate(checkDate.getFullYear(), checkDate.getMonth(), checkDate.getDate());
-    if (signinRecords.some(r => r.date === dateStr)) {
-      consecutiveDays++;
+    if (sortedSignins.includes(dateStr)) {
+      currentConsecutiveDays++;
+    } else if (dateStr === todayStr) {
+      currentConsecutiveDays++;
     } else {
       break;
     }
     checkDate.setDate(checkDate.getDate() - 1);
   }
   
-  if (consecutiveDays >= 10) {
-    alert('🎉 恭喜！你已经连续签到10天了！获得神秘奖励！');
+  let streak = 0;
+  let prevDate = null;
+  let isNewReward = false;
+  
+  for (const dateStr of sortedSignins) {
+    const currentDate = new Date(dateStr);
+    
+    if (prevDate === null) {
+      streak = 1;
+    } else {
+      const dayDiff = (currentDate - prevDate) / (1000 * 60 * 60 * 24);
+      if (dayDiff === 1) {
+        streak++;
+      } else {
+        streak = 1;
+      }
+    }
+    
+    if (streak % 10 === 0 && dateStr === todayStr) {
+      isNewReward = true;
+    }
+    
+    prevDate = currentDate;
+  }
+  
+  await renderCalendar();
+  
+  if (isNewReward) {
+    alert('� 恭喜！你已经连续签到' + currentConsecutiveDays + '天了！获得鲜花奖励！日期表上已标记奖励图标！');
   } else {
-    alert(`✅ 签到成功！已连续签到 ${consecutiveDays} 天`);
+    alert(`✅ 签到成功！已连续签到 ${currentConsecutiveDays} 天\n\n💡 提示：每连续签到10天，日期表上会显示🌸鲜花奖励图标！`);
   }
 };
 

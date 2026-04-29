@@ -448,6 +448,77 @@ body {
   color: #667eea;
 }
 
+.self-check-info {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+  color: #856404;
+}
+
+.self-check-info p {
+  margin: 0;
+}
+
+.answer-input-section {
+  margin-top: 1.5rem;
+}
+
+.answer-input-section label {
+  display: block;
+  margin-bottom: 0.5rem;
+  font-weight: 500;
+  color: #555;
+}
+
+.answer-textarea {
+  width: 100%;
+  min-height: 120px;
+  padding: 1rem;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: vertical;
+  transition: border-color 0.3s ease;
+}
+
+.answer-textarea:focus {
+  outline: none;
+  border-color: #667eea;
+  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+}
+
+.reference-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px dashed #e0e0e0;
+}
+
+.reference-label {
+  font-weight: bold;
+  color: #28a745;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reference-label::before {
+  content: '📖';
+}
+
+.reference-content {
+  background: #f0fff4;
+  padding: 1rem;
+  border-radius: 8px;
+  border-left: 3px solid #28a745;
+  color: #333;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
 /* 结果区域样式 */
 .result-area {
   background: white;
