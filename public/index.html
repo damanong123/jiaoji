@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>教师事业编题库系统</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <!-- 顶部导航栏 -->
+    <header class="header">
+      <h1>教师事业编题库系统</h1>
+      <nav class="nav">
+        <button class="nav-btn active" data-page="home">首页</button>
+        <button class="nav-btn" data-page="jiaoji">教基</button>
+        <button class="nav-btn" data-page="math">数学</button>
+        <button class="nav-btn" data-page="signin">签到</button>
+        <button class="nav-btn" data-page="alarm">闹钟</button>
+      </nav>
+    </header>
+
+    <!-- 主内容区域 -->
+    <main class="main">
+      <!-- 首页 -->
+      <section id="home-page" class="page active">
+        <div class="home-container">
+          <div class="welcome-card">
+            <h2>欢迎使用教师事业编题库系统</h2>
+            <p>本系统提供教基和数学两个学科的题库管理功能</p>
+          </div>
+          
+          <div class="feature-grid">
+            <div class="feature-card" onclick="navigateTo('jiaoji')">
+              <div class="feature-icon">📚</div>
+              <h3>教育基础知识</h3>
+              <p>教基题库练习与试卷生成</p>
+            </div>
+            <div class="feature-card" onclick="navigateTo('math')">
+              <div class="feature-icon">📐</div>
+              <h3>数学学科</h3>
+              <p>数学题库练习与试卷生成</p>
+            </div>
+            <div class="feature-card" onclick="navigateTo('signin')">
+              <div class="feature-icon">📅</div>
+              <h3>每日签到</h3>
+              <p>坚持学习，获取奖励</p>
+            </div>
+            <div class="feature-card" onclick="navigateTo('alarm')">
+              <div class="feature-icon">⏰</div>
+              <h3>学习闹钟</h3>
+              <p>定时提醒，劳逸结合</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 教基页面 -->
+      <section id="jiaoji-page" class="page">
+        <div class="subject-container">
+          <h2>教育基础知识</h2>
+          
+          <!-- 功能选项卡 -->
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="materials">材料库</button>
+            <button class="tab-btn" data-tab="exam">出试卷</button>
+          </div>
+
+          <!-- 材料库选项卡 -->
+          <div id="jiaoji-materials" class="tab-content active">
+            <div class="pdf-list-container">
+              <h3>PDF材料列表</h3>
+              <div id="jiaoji-pdf-list" class="pdf-list">
+                <p class="loading">正在加载PDF文件...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 出试卷选项卡 -->
+          <div id="jiaoji-exam" class="tab-content">
+            <div class="exam-container">
+              <div class="exam-settings">
+                <h3>试卷设置</h3>
+                <div class="setting-group">
+                  <label>选择PDF文件：</label>
+                  <div id="jiaoji-pdf-select" class="pdf-select-group">
+                    <p class="loading">正在加载PDF文件...</p>
+                  </div>
+                </div>
+                <div class="setting-group">
+                  <label for="jiaoji-question-count">题目数量：</label>
+                  <select id="jiaoji-question-count">
+                    <option value="5">5题</option>
+                    <option value="10">10题</option>
+                    <option value="15">15题</option>
+                    <option value="20">20题</option>
+                    <option value="30">30题</option>
+                  </select>
+                </div>
+                <button id="jiaoji-generate-exam" class="btn btn-primary">生成试卷</button>
+              </div>
+            </div>
+
+            <!-- 试卷展示区域 -->
+            <div id="jiaoji-exam-area" class="exam-area hidden">
+              <div class="exam-header">
+                <h3>教育基础知识试卷</h3>
+                <button id="jiaoji-submit-exam" class="btn btn-success">提交试卷</button>
+              </div>
+              <div class="self-check-info">
+                <p>💡 提示：简答题需要自行对比答案。请先在下方输入框中作答，提交后对照参考答案自行批改。</p>
+              </div>
+              <div id="jiaoji-questions-container" class="questions-container"></div>
+            </div>
+
+            <!-- 结果展示区域 -->
+            <div id="jiaoji-result-area" class="result-area hidden">
+              <div class="result-header">
+                <h3>考试结果</h3>
+                <div id="jiaoji-score" class="score"></div>
+              </div>
+              <div id="jiaoji-result-container" class="result-container"></div>
+              <button id="jiaoji-retake-exam" class="btn btn-primary">重新做题</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 数学页面 -->
+      <section id="math-page" class="page">
+        <div class="subject-container">
+          <h2>数学学科</h2>
+          
+          <!-- 功能选项卡 -->
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="materials">材料库</button>
+            <button class="tab-btn" data-tab="exam">出试卷</button>
+          </div>
+
+          <!-- 材料库选项卡 -->
+          <div id="math-materials" class="tab-content active">
+            <div class="pdf-list-container">
+              <h3>PDF材料列表</h3>
+              <div id="math-pdf-list" class="pdf-list">
+                <p class="loading">正在加载PDF文件...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 出试卷选项卡 -->
+          <div id="math-exam" class="tab-content">
+            <div class="exam-container">
+              <div class="exam-settings">
+                <h3>试卷设置</h3>
+                <div class="setting-group">
+                  <label>选择PDF文件：</label>
+                  <div id="math-pdf-select" class="pdf-select-group">
+                    <p class="loading">正在加载PDF文件...</p>
+                  </div>
+                </div>
+                <div class="setting-group">
+                  <label for="math-question-count">题目数量：</label>
+                  <select id="math-question-count">
+                    <option value="5">5题</option>
+                    <option value="10">10题</option>
+                    <option value="15">15题</option>
+                    <option value="20">20题</option>
+                    <option value="30">30题</option>
+                  </select>
+                </div>
+                <button id="math-generate-exam" class="btn btn-primary">生成试卷</button>
+              </div>
+            </div>
+
+            <!-- 试卷展示区域 -->
+            <div id="math-exam-area" class="exam-area hidden">
+              <div class="exam-header">
+                <h3>数学学科试卷</h3>
+                <button id="math-submit-exam" class="btn btn-success">提交试卷</button>
+              </div>
+              <div class="self-check-info">
+                <p>💡 提示：简答题需要自行对比答案。请先在下方输入框中作答，提交后对照参考答案自行批改。</p>
+              </div>
+              <div id="math-questions-container" class="questions-container"></div>
+            </div>
+
+            <!-- 结果展示区域 -->
+            <div id="math-result-area" class="result-area hidden">
+              <div class="result-header">
+                <h3>考试结果</h3>
+                <div id="math-score" class="score"></div>
+              </div>
+              <div id="math-result-container" class="result-container"></div>
+              <button id="math-retake-exam" class="btn btn-primary">重新做题</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 签到页面 -->
+      <section id="signin-page" class="page">
+        <div class="signin-container">
+          <h2>每日签到</h2>
+          <div class="signin-info">
+            <div class="streak-card">
+              <div class="streak-icon">🔥</div>
+              <div class="streak-info">
+                <p class="streak-label">连续签到</p>
+                <p id="current-streak" class="streak-count">0 天</p>
+              </div>
+            </div>
+            <div class="reward-card">
+              <p class="reward-info">连续签到10天可获得奖励！</p>
+              <button id="signin-btn" class="btn btn-primary">今日签到</button>
+            </div>
+          </div>
+          
+          <div class="calendar-container">
+            <div class="calendar-header">
+              <button id="prev-month" class="btn btn-sm">◀</button>
+              <h3 id="current-month-year"></h3>
+              <button id="next-month" class="btn btn-sm">▶</button>
+            </div>
+            <div class="calendar-weekdays">
+              <span>日</span>
+              <span>一</span>
+              <span>二</span>
+              <span>三</span>
+              <span>四</span>
+              <span>五</span>
+              <span>六</span>
+            </div>
+            <div id="calendar-days" class="calendar-days"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 闹钟页面 -->
+      <section id="alarm-page" class="page">
+        <div class="alarm-container">
+          <h2>学习闹钟</h2>
+          
+          <div class="alarm-section">
+            <h3>定时提醒设置</h3>
+            
+            <div class="alarm-item">
+              <label class="alarm-label">
+                <input type="checkbox" id="alarm-water" checked>
+                <span>学习1小时后提醒喝水</span>
+              </label>
+              <div class="alarm-setting">
+                <label>间隔时间（分钟）：</label>
+                <input type="number" id="water-interval" value="60" min="10" max="120">
+              </div>
+            </div>
+
+            <div class="alarm-item">
+              <label class="alarm-label">
+                <input type="checkbox" id="alarm-lunch" checked>
+                <span>中午11:00提醒吃饭</span>
+              </label>
+            </div>
+
+            <div class="alarm-item">
+              <label class="alarm-label">
+                <input type="checkbox" id="alarm-study" checked>
+                <span>下午1:30提醒开始学习</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="alarm-status">
+            <h3>闹钟状态</h3>
+            <div id="alarm-status-list" class="alarm-status-list">
+              <p>闹钟未启动</p>
+            </div>
+            <div class="alarm-controls">
+              <button id="start-alarm" class="btn btn-primary">启动闹钟</button>
+              <button id="stop-alarm" class="btn btn-danger">停止闹钟</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PDF查看器模态框 -->
+    <div id="pdf-modal" class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="pdf-modal-title">PDF查看器</h3>
+          <span class="close-modal">&times;</span>
+        </div>
+        <div class="modal-body">
+          <iframe id="pdf-viewer" class="pdf-viewer" frameborder="0"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
